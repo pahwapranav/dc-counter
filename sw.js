@@ -1,6 +1,6 @@
 /* Keeps a copy of the app on the device so it opens without internet.
    Change VERSION whenever any file changes, or devices will keep the old copy. */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CACHE = 'dc-counter:' + self.registration.scope + ':' + VERSION;
 const FILES = ['./', 'index.html', 'styles.css', 'build-info.js', 'core.js', 'store.js', 'app.js', 'manifest.webmanifest', 'font-display.woff2', 'font-text.woff2', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'SETUP-GUIDE.html', 'Code.gs'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
