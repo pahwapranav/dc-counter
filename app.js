@@ -14,9 +14,9 @@
 
   /* ---- The can: original artwork ---- */
   const can = () => `<svg class="can" viewBox="0 0 160 280" role="img" aria-label="Animated cola can"><g class="body">
-    <path d="M34 26h92l10 20v196l-12 24H36l-12-24V46z" fill="#24100E"/><path d="M34 26h92l8 16H26z" fill="#fff"/><path d="M28 250h104l-8 16H36z" fill="#fff"/><ellipse cx="80" cy="26" rx="46" ry="8" fill="#E9E2DE"/><ellipse cx="80" cy="26" rx="37" ry="5" fill="#BDB1AB"/><path d="M70 25c0-5 24-5 24 0s-24 5-24 0" fill="#fff"/>
-    <g class="fizz" fill="#C6F135">${[[42, 5, 0], [62, 3, 1.2], [84, 6, 2.1], [104, 4, .6], [120, 5, 1.7], [52, 4, 2.7], [96, 3, 3.1]].map(([x, r, d]) => `<circle cx="${x}" cy="${238}" r="${r}" style="animation-delay:-${d}s"/>`).join('')}</g>
-    <path d="M24 118c28-18 56 14 112-8v76c-40 20-78-14-112 6z" fill="#FF7A3D"/><text x="80" y="166" text-anchor="middle" transform="rotate(-6 80 160)" font-family="Chango,sans-serif" font-size="38" fill="#fff">Cola</text>
+    <path d="M34 26h92l10 20v196l-12 24H36l-12-24V46z" fill="#D8D9DE"/><path d="M34 26h92l8 16H26z" fill="#fff"/><path d="M28 250h104l-8 16H36z" fill="#fff"/><ellipse cx="80" cy="26" rx="46" ry="8" fill="#E9E2DE"/><ellipse cx="80" cy="26" rx="37" ry="5" fill="#BDB1AB"/><path d="M70 25c0-5 24-5 24 0s-24 5-24 0" fill="#fff"/>
+    <g class="fizz" fill="#24100E">${[[42, 5, 0], [62, 3, 1.2], [84, 6, 2.1], [104, 4, .6], [120, 5, 1.7], [52, 4, 2.7], [96, 3, 3.1]].map(([x, r, d]) => `<circle cx="${x}" cy="${238}" r="${r}" style="animation-delay:-${d}s"/>`).join('')}</g>
+    <path d="M24 118c28-18 56 14 112-8v76c-40 20-78-14-112 6z" fill="#DD0517"/><text x="80" y="166" text-anchor="middle" transform="rotate(-6 80 160)" font-family="Chango,sans-serif" font-size="38" fill="#fff">Cola</text>
     <path d="M36 52v186" stroke="#fff" stroke-opacity=".28" stroke-width="6" stroke-linecap="round"/></g>
     <g class="splash" fill="#24100E">${[[-50, -40, 6], [-26, -66, 8], [4, -78, 7], [32, -62, 9], [54, -36, 6]].map(([x, y, r]) => `<circle cx="80" cy="22" r="${r}" style="--x:${x}px;--y:${y}px"/>`).join('')}</g></svg>`;
 
