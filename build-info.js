@@ -3,7 +3,7 @@
    When you change the app: update version here and in sw.js, and add a line to the change history. */
 self.BUILD_INFO = {
   "app": "DC Counter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "25 December 2026",
   "sections": [
     { "title": "What it is", "items": [
