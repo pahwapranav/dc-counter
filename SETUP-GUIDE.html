@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>DC Counter setup guide</title>
+<style>
+@font-face{font-family:Hanken;src:url(font-text.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1C0F0D);--card:light-dark(#F4F1EF,#2B1916);--ink:light-dark(#24100E,#FBF6F3);--soft:light-dark(#6A5550,#C2ADA7);--line:light-dark(#DDD4D0,#4A332E)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Hanken,system-ui,sans-serif}
+header{background:#C6F135;color:#24100E;padding:44px 20px 36px}header>*,main{max-width:760px;margin-inline:auto}h1{font-size:40px;line-height:1.05;margin:0 auto 12px}header p{margin:0 auto}
+main{padding:8px 20px 80px}h2{font-size:27px;line-height:1.15;margin:52px 0 8px}h3{font-size:19px;margin:28px 0 4px}p{margin:10px 0}
+ol,ul{padding-left:24px}li{margin:9px 0;overflow-wrap:anywhere}a{color:inherit}b{font-weight:700}
+.box{background:var(--card);border-radius:14px;padding:14px 18px;margin:18px 0}.box p{margin:4px 0}
+button{font:inherit;font-weight:650;border:0;border-radius:12px;min-height:46px;padding:8px 18px;background:#C6F135;color:#24100E;cursor:pointer}
+pre{max-height:260px;overflow:auto;background:var(--card);border-radius:12px;padding:14px;font-size:13px;line-height:1.45}code{background:var(--card);padding:2px 6px;border-radius:6px;font-size:15px}pre code{padding:0;background:none;font-size:13px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:10px 10px 10px 0;border-bottom:1px solid var(--line)}
+</style></head><body>
+<header><h1>DC Counter setup guide</h1><p>Set up your own counter once, then share it with friends if you like. Use a computer for Parts 1 and 2, and your phone for Part 3.</p></header>
+<main>
+<div class="box"><p><b>You’ll need:</b> a personal Google account, a free GitHub account (Part 1 covers it), and the unzipped DC Counter folder.</p><p><b>Avoid work accounts.</b> Your company may block this type of script, and you’d lose the Sheet if you left.</p></div>
+<p><b>Joining a friend who already uses DC Counter?</b> Skip Part 1. Start at <a href="#friends">Set it up for a friend</a>.</p>
+
+<h2>Part 1: Put the app online</h2>
+<ol>
+<li>Go to <a href="https://github.com/signup">github.com/signup</a> and create a free account with your personal email. <b>Your username becomes part of your web address</b>, and it’s public, so choose one you’re happy to share.</li>
+<li>Click <b>+</b> at the top right, then <b>New repository</b>.</li>
+<li>Name it <code>dc-counter</code>, choose <b>Public</b>, and click <b>Create repository</b>.</li>
+<li>Click the <b>uploading an existing file</b> link.</li>
+<li>Open the unzipped <b>dc-counter</b> folder, select <b>all the files inside it</b>, and drag them onto the page. Drag the files, not the folder.</li>
+<li>Wait for the uploads to finish, then click <b>Commit changes</b>.</li>
+<li>Open the repository’s <b>Settings</b>, then <b>Pages</b> in the sidebar.</li>
+<li>Under “Build and deployment”, set Source to <b>Deploy from a branch</b>, the branch to <b>main</b> and the folder to <b>/ (root)</b>. Click <b>Save</b>.</li>
+<li>Wait a few minutes and refresh. Your address appears at the top. It looks like <code>https://yourusername.github.io/dc-counter/</code>.</li>
+</ol>
+<div class="box"><p><b>Keep this address.</b> Your phone’s offline storage is tied to it. The app’s code is public here, but your entries and key are never part of it.</p></div>
+
+<h2 id="part2">Part 2: Create your Google Sheet</h2>
+<h3>Add the script</h3>
+<ol>
+<li>Signed in to your personal Google account, open <a href="https://sheets.new">sheets.new</a>. Name the Sheet <b>DC Counter</b>.</li>
+<li>In the menu, choose <b>Extensions &gt; Apps Script</b>. A new tab opens with a few lines of code.</li>
+<li>Delete those lines. Copy the script below, paste it in, and press <b>Ctrl+S</b> (Cmd+S on a Mac) to save.
+<p><button id="copy">Copy the script</button> <span id="copied" role="status"></span></p><pre tabindex="0"><code id="code">/**
+ * DC Counter: Google Sheet script, version 1.0.0
+ *
+ * This runs inside your own Google Sheet and Google account. It receives
+ * entries from the DC Counter app and writes them to the Sheet.
+ *
+ * First time: choose "setup" in the toolbar above, press Run, and copy the
+ * key from the Execution log. Then Deploy &gt; New deployment &gt; Web app.
+ * The setup guide has every step.
+ */
+const HEAD = ['ID', 'Status', 'Counts towards', 'Date and time', 'Count', 'Size (ml)', 'Volume (ml)', 'Price each', 'Currency', 'Exchange rate', 'Spend', 'Where', 'Why', 'Type', 'Mixed with alcohol', 'Spirit', 'Measures', 'Added on', 'Last changed', 'Revision', 'App data (do not edit)'];
+const COL_REV = 20, COL_DATA = 21;
+
+function setup() {
+  tabs_();
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('KEY')) p.setProperty('KEY', makeKey_());
+  if (!p.getProperty('STORE_ID')) p.setProperty('STORE_ID', Utilities.getUuid());
+  const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'monthlyBackup'; });
+  if (!has) ScriptApp.newTrigger('monthlyBackup').timeBased().onMonthDay(1).atHour(4).create();
+  Logger.log('Setup finished. Your DC Counter key is:\n\n' + p.getProperty('KEY') + '\n\nKeep it private.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('DC Counter')
+    .addItem('Show my key', 'showKey')
+    .addItem('Make a new key', 'newKey')
+    .addItem('Back up now', 'backupNow')
+    .addToUi();
+}
+function showKey() {
+  const k = PropertiesService.getScriptProperties().getProperty('KEY');
+  SpreadsheetApp.getUi().alert('Your DC Counter key', k || 'Run "setup" in Extensions &gt; Apps Script first.', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+function newKey() {
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('Make a new key?', 'The old key stops working. You will need to enter the new one on every device.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  PropertiesService.getScriptProperties().setProperty('KEY', makeKey_());
+  showKey();
+}
+function makeKey_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40); }
+
+function backupNow() { SpreadsheetApp.getUi().alert('Saved to your Google Drive as "' + monthlyBackup() + '".'); }
+/** Copies every tab into a new spreadsheet in your Drive. Runs by itself on the 1st of each month. */
+function monthlyBackup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const name = 'DC Counter backup ' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  const copy = SpreadsheetApp.create(name), first = copy.getSheets()[0];
+  first.setName('temporary-' + Date.now()); // its default name could clash with one of yours
+  ss.getSheets().forEach(function (s) { s.copyTo(copy).setName(s.getName()); });
+  copy.deleteSheet(first);
+  return name;
+}
+
+function tabs_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName('Entries');
+  if (!s) {
+    s = ss.insertSheet('Entries', 0);
+    s.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    s.setFrozenRows(1);
+    s.hideColumns(COL_REV, 2);
+  }
+  let c = ss.getSheetByName('Settings');
+  if (!c) {
+    c = ss.insertSheet('Settings');
+    c.getRange(1, 1, 1, 2).setValues([['The app manages this tab. Please don\'t edit it.', '']]);
+  }
+  let b = ss.getSheetByName('Build info');
+  if (!b) b = ss.insertSheet('Build info');
+  return { entries: s, settings: c, build: b };
+}
+
+function doGet() { return ContentService.createTextOutput('The DC Counter script is running. Paste this page\'s address into the app.'); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  let out;
+  try {
+    const q = JSON.parse(e.postData.contents);
+    const p = PropertiesService.getScriptProperties();
+    const key = p.getProperty('KEY');
+    if (!key) out = { ok: false, error: 'The Sheet isn\'t set up yet. Run "setup" in Apps Script.' };
+    else if (q.key !== key) out = { ok: false, error: 'The key doesn\'t match. Copy it again from DC Counter &gt; Show my key in your Sheet.' };
+    else {
+      lock.waitLock(30000); // two devices can't write at the same moment
+      out = q.action === 'hello' ? hello_(p) : q.action === 'sync' ? sync_(q, p) : { ok: false, error: 'Unknown request.' };
+    }
+  } catch (err) {
+    out = { ok: false, error: 'Sheet script: ' + err.message };
+  } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function hello_(p) { return { ok: true, storeId: p.getProperty('STORE_ID'), rows: Math.max(0, tabs_().entries.getLastRow() - 1) }; }
+
+function sync_(q, p) {
+  if (q.storeId !== p.getProperty('STORE_ID')) return { ok: false, error: 'This link belongs to a different Sheet. Connect again in Settings.' };
+  const t = tabs_(), s = t.entries, last = s.getLastRow();
+  const rows = last &gt; 1 ? s.getRange(2, COL_REV, last - 1, 2).getValues() : [];
+  const at = {}; // id -&gt; {row, e, rev}
+  let rev = Number(p.getProperty('REV') || 0);
+  rows.forEach(function (r, i) {
+    let e; try { e = JSON.parse(r[1]); } catch (x) { return; }
+    at[e.id] = { row: i + 2, e: e, rev: Number(r[0]) || 0 };
+    rev = Math.max(rev, Number(r[0]) || 0);
+  });
+  // A cursor ahead of this Sheet means an older version of it was restored: send everything.
+  const since = Number(q.since) &gt; rev ? 0 : Number(q.since) || 0;
+  const add = [], sent = {};
+  (q.entries || []).forEach(function (e) {
+    if (!/^[\w-]{3,60}$/.test(e.id)) return;
+    const old = at[e.id];
+    if (old &amp;&amp; old.e.updatedAt &gt;= e.updatedAt) return; // the latest edit wins
+    rev++;
+    sent[e.id] = e.updatedAt;
+    if (old &amp;&amp; old.row) { s.getRange(old.row, 1, 1, HEAD.length).setValues([row_(e, rev)]); at[e.id] = { row: old.row, e: e, rev: rev }; }
+    else { add.push(row_(e, rev)); at[e.id] = { row: last + add.length, e: e, rev: rev }; }
+  });
+  if (add.length) s.getRange(last + 1, 1, add.length, HEAD.length).setValues(add);
+  p.setProperty('REV', String(rev));
+
+  let settings = null; const cell = t.settings.getRange(2, 2), raw = cell.getValue();
+  const mine = raw ? JSON.parse(raw) : null;
+  if (q.settings &amp;&amp; (!mine || q.settings.updatedAt &gt; mine.updatedAt)) t.settings.getRange(2, 1, 1, 2).setValues([['App settings', JSON.stringify(q.settings)]]);
+  else if (mine &amp;&amp; mine.updatedAt &gt; (q.settingsAt || 0)) settings = mine;
+
+  if (q.build) writeBuild_(t.build, q.build);
+  const back = Object.keys(at).filter(function (id) { return at[id].rev &gt; since &amp;&amp; sent[id] !== at[id].e.updatedAt; }).map(function (id) { return at[id].e; });
+  return { ok: true, entries: back, settings: settings, cursor: rev };
+}
+
+/** Stops text that starts like a formula from being run by Sheets. */
+function text_(v) { v = v == null ? '' : String(v); return /^[=+\-@']/.test(v) ? "'" + v : v; }
+function num_(v) { return typeof v === 'number' ? v : ''; }
+function row_(e, rev) {
+  const drink = e.kind === 'drink', vol = drink ? e.count * e.ml : '';
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const when = function (ms) { return Utilities.formatDate(new Date(ms), tz, 'yyyy-MM-dd HH:mm'); };
+  return [e.id, e.deleted ? 'Deleted' : drink ? 'Drink' : 'None that day', text_(e.day), drink ? text_(String(e.t).replace('T', ' ')) : '',
+    drink ? num_(e.count) : 0, num_(e.ml), vol, num_(e.price), text_(e.price == null ? '' : e.cur), e.price == null ? '' : num_(e.rate),
+    e.price == null || !drink ? '' : e.price * e.count * (e.rate || 1), text_(e.where), text_(e.why), text_(e.type),
+    drink ? (e.alcohol ? 'Yes' : 'No') : '', text_(e.spirit), num_(e.measures), when(e.createdAt), when(e.updatedAt), rev, JSON.stringify(e)];
+}
+
+function writeBuild_(s, b) {
+  const rows = [['DC Counter build info', 'Version ' + b.version]];
+  (b.sections || []).forEach(function (sec) { sec.items.forEach(function (it, i) { rows.push([i ? '' : text_(sec.title), text_(it)]); }); });
+  s.clear();
+  s.getRange(1, 1, rows.length, 2).setValues(rows).setVerticalAlignment('top').setWrap(true);
+  s.setColumnWidth(1, 220); s.setColumnWidth(2, 760);
+}
+</code></pre></li>
+</ol>
+<h3>Run setup and get your key</h3>
+<ol start="4">
+<li>In the toolbar, choose <b>setup</b> from the function list and click <b>Run</b>.</li>
+<li>Google asks for permission. Click <b>Review permissions</b> and pick your account.</li>
+<li>Google will probably say it hasn’t verified this app. That’s normal, because you just added the script yourself. Click <b>Advanced</b>, then <b>Go to Untitled project (unsafe)</b>. Allow the access it asks for, ticking every box if you see boxes. The script uses it to edit your Sheet, save monthly copies and run on a schedule.</li>
+<li>The <b>Execution log</b> at the bottom shows your key, a long mix of letters and numbers. Copy it somewhere private for now.</li>
+</ol>
+<h3>Get your link</h3>
+<ol start="8">
+<li>Click <b>Deploy &gt; New deployment</b>.</li>
+<li>Click the gear beside “Select type” and choose <b>Web app</b>.</li>
+<li>Set <b>Execute as</b> to <b>Me</b>, and <b>Who has access</b> to <b>Anyone</b>.</li>
+<li>Click <b>Deploy</b> and copy the <b>Web app URL</b>. It ends in <code>/exec</code>.</li>
+</ol>
+<div class="box"><p><b>What “Anyone” means:</b> the app can reach your script without a Google sign-in. Your Sheet itself stays private, and the script refuses anyone without your key. A person with <b>both</b> the link and the key could read or change your entries, so share neither.</p></div>
+
+<h2 id="part3">Part 3: Install and connect</h2>
+<h3>On your Android phone</h3>
+<ol>
+<li>Open your DC Counter address in <b>Chrome</b>.</li>
+<li>Tap <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>, and choose <b>Install</b>.</li>
+<li>Open DC Counter from its new icon.</li>
+<li>Go to <b>Settings</b>, paste the link and key under “Google Sheet”, and tap <b>Connect</b>. To get them onto your phone, a note in your own Google Keep works well. Delete the note afterwards.</li>
+<li>Still in Settings, add your usual price for a 330 ml can, and your name if you like.</li>
+</ol>
+<h3>On your computer</h3>
+<ol><li>Open the same address in Chrome. To install it, click the install icon in the address bar.</li><li>Paste the same link and key in Settings. Your entries appear.</li></ol>
+<h3>Check that it works</h3>
+<ol>
+<li>Tap <b>+1</b> on your phone. After a few seconds, the label at the top should say “Synced”, and a row should appear in your Sheet’s Entries tab.</li>
+<li>Turn on aeroplane mode, close the app and open it again. Log another one. The label should say “1 waiting to sync”.</li>
+<li>Turn aeroplane mode off with the app open. The entry should reach your Sheet.</li>
+</ol>
+<p>You can delete test entries one at a time in the app. Any December ones you leave stay in 2026 and don’t affect your 2027 review. They do show in the 2026 and All time views.</p>
+
+<h2 id="friends">Set it up for a friend</h2>
+<p>One web address can serve any number of people. The app is only a shared tool, and each person’s entries go to their own Sheet.</p>
+<table><thead><tr><th>Shared</th><th>Separate for each person</th></tr></thead><tbody><tr><td>The web address<br>The app and its updates</td><td>Google account and Sheet<br>Script, link and key<br>Entries, limit, prices, currency and name</td></tr></tbody></table>
+<h3>Easy way: use your address</h3>
+<ol>
+<li>Send your friend your DC Counter address. This guide is at the same address, with <code>SETUP-GUIDE.html</code> on the end.</li>
+<li>They follow <a href="#part2">Part 2</a> in <b>their own</b> Google account. This gives them their own link and key.</li>
+<li>They follow <a href="#part3">Part 3</a> on <b>their own</b> phone, using their own link and key.</li>
+<li>If they don’t use Indian rupees, they should change “Main currency” in Settings before logging a price.</li>
+</ol>
+<div class="box"><p><b>Never send a friend your link and key.</b> Their drinks would land in your Sheet, and they’d see all your entries.</p><p><b>Don’t share a copy of your Sheet either.</b> It contains your entries. They should start from a new, blank Sheet.</p><p><b>Sharing one computer?</b> Each person needs their own Chrome profile.</p></div>
+<h3>Independent way: their own copy</h3>
+<p>Your friend can instead follow this whole guide, starting at Part 1, with their own GitHub account. Choose this if they want to change the app, or don’t want to rely on your address staying online. With the easy way, any update you upload reaches them too.</p>
+
+<h2>Day to day</h2>
+<ul>
+<li><b>Make edits in the app, not in the Sheet.</b> Changes typed into the Sheet don’t reach the app. You can add your own tabs with charts or formulas.</li>
+<li><b>Open the app now and then with internet.</b> It syncs only while it’s open.</li>
+<li><b>Backups:</b> your Sheet saves a copy to your Google Drive on the 1st of each month. You can also download a backup file in Settings.</li>
+<li><b>New phone:</b> install the app and connect with the same link and key. To see your key again, open the Sheet and choose <b>DC Counter &gt; Show my key</b>. For the link, go to <b>Extensions &gt; Apps Script &gt; Deploy &gt; Manage deployments</b>.</li>
+<li><b>If your key leaks:</b> choose <b>DC Counter &gt; Make a new key</b> in the Sheet. Then, on each device, disconnect in Settings and connect with the new key.</li>
+</ul>
+
+<h2>If something goes wrong</h2>
+<table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Couldn’t reach your Sheet</td><td>Check your internet. Then check that “Who has access” is set to Anyone, not “Anyone with Google account”.</td></tr>
+<tr><td>That link answered, but not as the DC Counter script</td><td>Copy the Web app URL again. It must end in <code>/exec</code>, not <code>/dev</code>.</td></tr>
+<tr><td>The key doesn’t match</td><td>Copy it again from <b>DC Counter &gt; Show my key</b> in the Sheet, without extra spaces.</td></tr>
+<tr><td>No “DC Counter” menu in the Sheet</td><td>Reload the Sheet and wait a few seconds.</td></tr>
+<tr><td>“Anyone” isn’t offered</td><td>You’re probably in a work or school account. Use a personal one.</td></tr>
+<tr><td>GitHub shows a 404 page</td><td>Wait a few minutes. Then check that <code>index.html</code> is at the top level of the repository, not inside a folder.</td></tr>
+</tbody></table>
+
+<h2>Changing the app later</h2>
+<ol>
+<li>In a Claude chat, share your DC Counter address or the files, and describe the change. The app’s <b>About</b> page holds the full build record, and has a button that copies a ready-made request.</li>
+<li>Upload the changed files to the same GitHub repository with <b>Add file &gt; Upload files</b>. They replace the old ones.</li>
+<li>Open the app. When it says a new version is ready, tap <b>Update</b>.</li>
+<li>If the Sheet script changed, paste in the new one, save, then use <b>Deploy &gt; Manage deployments &gt; Edit &gt; New version</b>. This keeps your link the same.</li>
+</ol>
+</main>
+<script>
+document.getElementById('copy').onclick = async () => { const c = document.getElementById('code'), m = document.getElementById('copied'); try { await navigator.clipboard.writeText(c.textContent); m.textContent = 'Copied.'; } catch { getSelection().selectAllChildren(c); m.textContent = 'Selected. Press Ctrl+C to copy.'; } };
+</script></body></html>

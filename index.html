@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DC Counter</title>
+<meta name="description" content="Counts your Diet Cokes, online or off.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#C6F135">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav id="nav" aria-label="Main"></nav>
+<main id="main" tabindex="-1"><p class="pad">Opening…</p></main>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" aria-hidden="true"></div>
+<noscript><p class="pad">DC Counter needs JavaScript to run.</p></noscript>
+<script src="build-info.js"></script>
+<script src="core.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
